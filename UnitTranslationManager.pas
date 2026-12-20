@@ -390,19 +390,15 @@ end;
 
 procedure TfmTranslationManager.btnSaveToZipClick(Sender: TObject);
 begin
-  sdExportZIP.InitialDir := fWorkDir;
-  if not sdExportZIP.Execute(Handle) then Exit;
-
-  SaveToZip(sdExportZIP.FileName, GetSelectedLocales);
+  if sdExportZIP.Execute(Handle) then
+    SaveToZip(sdExportZIP.FileName, GetSelectedLocales);
 end;
 
 
 procedure TfmTranslationManager.btnSaveAllToZipClick(Sender: TObject);
 begin
-  sdExportZIP.InitialDir := fWorkDir;
-  if not sdExportZIP.Execute(Handle) then Exit;
-
-  SaveToZip(sdExportZIP.FileName, []);
+  if sdExportZIP.Execute(Handle) then
+    SaveToZip(sdExportZIP.FileName, []);
 end;
 
 
@@ -509,18 +505,18 @@ end;
 
 
 procedure TfmTranslationManager.InitLocalesList;
-  function GetCharset(const aLang: string): TFontCharset;
+  function GetLocaleCharset(const aLocaleCode: string): TFontCharset;
   begin
     // Using slower but more compact comparisons
-    if Pos(aLang, 'bel,rus,bul,ukr') <> 0 then
+    if Pos(aLocaleCode, 'bel,rus,bul,ukr') <> 0 then
       Result := RUSSIAN_CHARSET
-    else if Pos(aLang, 'pol,hun,cze,svk,rom') <> 0 then
+    else if Pos(aLocaleCode, 'pol,hun,cze,svk,rom') <> 0 then
       Result := EASTEUROPE_CHARSET
-    else if Pos(aLang, 'tur') <> 0 then
+    else if Pos(aLocaleCode, 'tur') <> 0 then
       Result := TURKISH_CHARSET
-    else if Pos(aLang, 'lit,lat') <> 0 then
+    else if Pos(aLocaleCode, 'lit,lat') <> 0 then
       Result := BALTIC_CHARSET
-    else if Pos(aLang, 'eng,spa,ita,nor,chn,dut,est,ptb,fre,ger,jpn,swe') <> 0 then
+    else if Pos(aLocaleCode, 'eng,spa,ita,nor,chn,dut,est,ptb,fre,ger,jpn,swe') <> 0 then
       Result := ANSI_CHARSET
     else
       Result := DEFAULT_CHARSET;
@@ -548,7 +544,7 @@ begin
     fTransMemos[I].Parent := ScrollBox1;
     fTransMemos[I].Anchors := [akLeft, akRight, akTop];
     fTransMemos[I].Font.Name := 'Arial Unicode MS'; //If not found, parent font is used
-    fTransMemos[I].Font.Charset := GetCharset(fLocales[I].Code);
+    fTransMemos[I].Font.Charset := GetLocaleCharset(fLocales[I].Code);
     fTransMemos[I].OnChange := MemoChange;
     fTransMemos[I].Tag := I;
     fTransMemos[I].Hide;
@@ -574,6 +570,8 @@ procedure TfmTranslationManager.InitFormControls;
 var
   I: Integer;
 begin
+  sdExportZIP.InitialDir := fWorkDir;
+
   // If there are any items "All" should be greyed
   if fSelectedLocales <> '' then
     clbShowLang.State[0] := cbGrayed;
