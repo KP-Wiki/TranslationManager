@@ -86,6 +86,7 @@ type
     procedure FromClipboardAll(aSortById: Boolean);
 
     procedure ListMismatchingAll(aFolders: TStringList; aList: TStringList; aLocales: TByteSet);
+    procedure ListUnusedTags(aList: TStringList);
   end;
 
 
@@ -757,6 +758,68 @@ begin
       if not fLines[K].CheckMatchingForCharCount(['[$'], aLocales) then
         Append('  [$ in ' + fLines[K].Tag);
   end;
+end;
+
+
+procedure TKMTextManager.ListUnusedTags(aList: TStringList);
+  procedure CheckPasFiles(const aPath: string);
+  var
+    slPaths: TStringList;
+    slPas: TStringList;
+    I, K: Integer;
+    SearchRec: TSearchRec;
+  begin
+    if not DirectoryExists(aPath) then Exit;
+
+    slPas := TStringList.Create;
+    slPaths := TStringList.Create;
+    slPaths.Add('');
+    I := 0;
+
+    while I < slPaths.Count do
+    begin
+      if FindFirst(aPath + slPaths[I] + '*', faAnyFile, SearchRec) = 0 then
+      try
+        repeat
+          if (SearchRec.Attr and faDirectory) <> 0 then
+          begin
+            if (SearchRec.Name <> '.') and (SearchRec.Name <> '..') then
+              slPaths.Append(slPaths[I] + SearchRec.Name + '\');
+          end else
+          if (ExtractFileExt(SearchRec.Name) = '.pas')
+          and not StartsStr('_', SearchRec.Name) then
+          begin
+            slPas.LoadFromFile(aPath + slPaths[I] + SearchRec.Name);
+            for K := aList.Count - 1 downto 0 do
+            if Pos(aList[K], slPas.Text) <> 0 then
+              aList.Delete(K);
+          end;
+        until FindNext(SearchRec) <> 0;
+
+        Inc(I);
+      finally
+        FindClose(SearchRec);
+      end;
+    end;
+
+    slPas.Free;
+    slPaths.Free;
+  end;
+var
+  I: Integer;
+begin
+  // Prepare list of all constants we will be looking for (skip enums, marked with __)
+  for I := 0 to fLines.Count - 1 do
+  if Pos('__', fLines[I].Tag) = 0 then
+    aList.Append(fLines[I].Tag);
+
+  // Check all *.pas files
+  CheckPasFiles(fWorkDir + 'src\');
+
+  // Remove duplicate EOLs (keep section separators)
+  for I := aList.Count - 2 downto 0 do
+  if (aList[I] = '') and (aList[I+1] = '') then
+    aList.Delete(I);
 end;
 
 

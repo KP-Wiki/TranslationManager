@@ -961,78 +961,16 @@ end;
 
 
 procedure TfmTranslationManager.btnListUnusedTagsClick(Sender: TObject);
-var
-  slTags: TStringList;
-
-  procedure CheckPasFiles(const aPath: string);
-  var
-    slPaths: TStringList;
-    slPas: TStringList;
-    I, K: Integer;
-    SearchRec: TSearchRec;
-  begin
-    if not DirectoryExists(aPath) then Exit;
-
-    slPas := TStringList.Create;
-    slPaths := TStringList.Create;
-    slPaths.Add('');
-    I := 0;
-
-    while I < slPaths.Count do
-    begin
-      if FindFirst(aPath + slPaths[I] + '*', faAnyFile, SearchRec) = 0 then
-      try
-        repeat
-          if (SearchRec.Attr and faDirectory) <> 0 then
-          begin
-            if (SearchRec.Name <> '.') and (SearchRec.Name <> '..') then
-              slPaths.Append(slPaths[I] + SearchRec.Name + '\');
-          end else
-          if (ExtractFileExt(SearchRec.Name) = '.pas')
-          and not StartsStr('_', SearchRec.Name) then
-          begin
-            slPas.LoadFromFile(aPath + slPaths[I] + SearchRec.Name);
-            for K := slTags.Count - 1 downto 0 do
-            if Pos(slTags[K], slPas.Text) <> 0 then
-              slTags.Delete(K);
-          end;
-        until FindNext(SearchRec) <> 0;
-
-        Inc(I);
-      finally
-        FindClose(SearchRec);
-      end;
-    end;
-
-    slPas.Free;
-    slPaths.Free;
-  end;
-var
-  I: Integer;
 begin
   Cursor := crHourGlass;
+  var slUnused := TStringList.Create;
   try
-    slTags := TStringList.Create;
-    try
-      // Prepare list of all constants we will be looking for (skip enums, marked with __)
-      for I := 0 to fTextManager.Count - 1 do
-      if Pos('__', fTextManager[I].Tag) = 0 then
-        slTags.Append(fTextManager[I].Tag);
+    fTextManager.ListUnusedTags(slUnused);
 
-      // Check all *.pas files
-      CheckPasFiles(fWorkDir + 'src\');
-
-      // Remove duplicate EOLs (keep section separators)
-      for I := slTags.Count - 2 downto 0 do
-      if (slTags[I] = '') and (slTags[I+1] = '') then
-        slTags.Delete(I);
-
-      slTags.SaveToFile(fWorkDir + 'TM_unused.txt');
-      ShowMessage(slTags.Text);
-    finally
-      slTags.Free;
-    end;
+    slUnused.SaveToFile(fWorkDir + 'TM_Unused.txt');
+    ShowMessage(slUnused.Text);
   finally
+    slUnused.Free;
     Cursor := crDefault;
   end;
 end;
